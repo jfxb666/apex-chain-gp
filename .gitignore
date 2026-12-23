@@ -1,0 +1,22 @@
+# local build output
+
+out/
+
+node_modules/
+
+
+
+# editor / IDE folders
+
+.codeartsdoer/
+
+.vscode/
+
+
+
+# OS junk
+
+Thumbs.db
+
+.DS_Store
+
