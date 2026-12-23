@@ -217,6 +217,14 @@ export class Track {
       );
       this.scene.add(stripe);
     }
+    // Neon cap rail running along the top of both barrier walls.
+    for (const side of [-1, 1]) {
+      const rail = new T3.Mesh(
+        this._ribbonGeometry(side * (this.halfWidth + TRACK.wallMargin - 0.35), 0.5, TRACK.railHeight + 0.06),
+        new T3.MeshBasicMaterial({ color: side < 0 ? 0xff77c8 : 0x7df4ff }),
+      );
+      this.scene.add(rail);
+    }
   }
 
   _ribbonGeometry(lateral, width, lift) {

@@ -96,7 +96,7 @@ export const COLORS = {
   horizon: 0xffb36b,
   fog: 0x3a2350,
   ground: 0x1a1030,
-  asphalt: 0x1d2338,
+  asphalt: 0x2b3456,
   curbA: 0xff3b6b,
   curbB: 0xf3f0ff,
   railLeft: 0xff2e9a,

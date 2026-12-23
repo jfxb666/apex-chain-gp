@@ -120,7 +120,7 @@ export class ParticleSystem {
       scene,
       900,
       new T3.PointsMaterial({
-        size: 0.72,
+        size: 0.58,
         map: makeGlowTexture(),
         vertexColors: true,
         transparent: true,

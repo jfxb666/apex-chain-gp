@@ -26,6 +26,23 @@ function box(w, h, d, material, x, y, z) {
   return mesh;
 }
 
+function makeUnderglowTexture() {
+  const T3 = T();
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new T3.CanvasTexture(canvas);
+  tex.colorSpace = T3.SRGBColorSpace;
+  return tex;
+}
+
 export function buildKartModel(primaryHex, accentHex) {
   const T3 = T();
   const group = new T3.Group();
@@ -38,6 +55,8 @@ export function buildKartModel(primaryHex, accentHex) {
   const chrome = mat(0xcfd6ea, { roughness: 0.25, metalness: 0.75 });
   const rubber = mat(0x14141d, { roughness: 0.92, metalness: 0.05 });
   const visor = mat(0x0a0f1e, { roughness: 0.15, metalness: 0.6 });
+  const rimColor = new T3.Color(accentHex).lerp(new T3.Color(0xffffff), 0.6);
+  const glowRim = new T3.MeshBasicMaterial({ color: rimColor, toneMapped: false });
 
   // Floor pan and nose cone
   body.add(box(1.95, 0.26, 3.0, primary, 0, 0.46, -0.05));
@@ -94,7 +113,7 @@ export function buildKartModel(primaryHex, accentHex) {
     body.add(pipe);
   }
 
-  // Wheels: pivot (steer) -> spinner (roll)
+  // Wheels: pivot (steer) -> spinner (roll); each tire gets a glowing rim ring
   const wheels = {};
   const specs = [
     ['fl', -1.16, 0.46, 1.28, 0.44, 0.36],
@@ -105,18 +124,52 @@ export function buildKartModel(primaryHex, accentHex) {
   for (const [key, x, y, z, radius, width] of specs) {
     const pivot = new T3.Group();
     pivot.position.set(x, y, z);
-    const tireGeo = new T3.CylinderGeometry(radius, radius, width, 20);
+    const tireGeo = new T3.CylinderGeometry(radius, radius, width, 22);
     tireGeo.rotateZ(Math.PI / 2);
     const tire = new T3.Mesh(tireGeo, rubber);
     tire.castShadow = true;
-    const hubGeo = new T3.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.04, 16);
+    const hubGeo = new T3.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.04, 18);
     hubGeo.rotateZ(Math.PI / 2);
     const hub = new T3.Mesh(hubGeo, accent);
     tire.add(hub);
+    const rimGeo = new T3.TorusGeometry(radius * 0.74, 0.045, 6, 20);
+    rimGeo.rotateY(Math.PI / 2);
+    for (const side of [-1, 1]) {
+      const rim = new T3.Mesh(rimGeo, glowRim);
+      rim.position.x = side * (width * 0.5 + 0.025);
+      tire.add(rim);
+    }
     pivot.add(tire);
     body.add(pivot);
     wheels[key] = { pivot, spinner: tire, radius, front: key[0] === 'f' };
   }
+
+  // Headlights, tail light bar and a soft neon underglow ground the kart at dusk.
+  const headMat = new T3.MeshBasicMaterial({ color: 0xfff6c8, toneMapped: false });
+  for (const side of [-0.34, 0.34]) {
+    const lamp = new T3.Mesh(new T3.SphereGeometry(0.09, 10, 8), headMat);
+    lamp.position.set(side, 0.6, 2.44);
+    body.add(lamp);
+  }
+  const tailMat = new T3.MeshBasicMaterial({ color: 0xff2e63, toneMapped: false });
+  body.add(box(1.15, 0.09, 0.06, tailMat, 0, 1.02, -1.9));
+  body.add(box(0.5, 0.06, 0.05, headMat, 0, 1.36, -1.88));
+
+  const glowTex = makeUnderglowTexture();
+  const underglow = new T3.Mesh(
+    new T3.PlaneGeometry(4.4, 5.4),
+    new T3.MeshBasicMaterial({
+      map: glowTex,
+      color: primaryHex,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      blending: T3.AdditiveBlending,
+    }),
+  );
+  underglow.rotation.x = -Math.PI / 2;
+  underglow.position.set(0, 0.06, 0);
+  group.add(underglow);
 
   // Shield bubble
   const shield = new T3.Mesh(
@@ -161,5 +214,5 @@ export function buildKartModel(primaryHex, accentHex) {
   blob.position.y = 0.04;
   group.add(blob);
 
-  return { group, body, wheels, shield, flames, flameMat };
+  return { group, body, wheels, shield, flames, flameMat, underglow };
 }

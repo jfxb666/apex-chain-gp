@@ -375,6 +375,9 @@ export class Kart {
 
     const boosting = this.boostTimer > 0;
     this._setFlames(boosting);
+    if (m.underglow) {
+      m.underglow.material.opacity = 0.5 + (boosting ? 0.35 : 0) + Math.sin(performance.now() * 0.006 + this.id * 1.7) * 0.06;
+    }
     if (boosting) {
       const flick = 0.85 + Math.sin(performance.now() * 0.03) * 0.25 + this.boostMult * 0.15;
       for (const f of m.flames) f.scale.set(flick, flick * (0.9 + (this.chain * 0.12)), flick);
